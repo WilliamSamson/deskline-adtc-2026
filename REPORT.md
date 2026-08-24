@@ -3,7 +3,7 @@
 ## Submission profile
 
 - **Domain:** `corporate_enterprise`
-- **Devpost project:** Deskline (`1075908-deskline`)
+- **Devpost project:** Deskline (`slate-offline-ai-teacher-assistant-for-rural-schools`)
 - **Load-bearing discipline:** education
 - **Model:** Qwen2.5-1.5B-Instruct, GGUF Q4_K_M
 - **Runtime:** CPU-only `llama.cpp`; the ADTC profiler and audit environment provide the evaluation runtime through their documented system prerequisites
