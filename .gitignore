@@ -1,4 +1,6 @@
 # Model weights — never commit these to git
+*.gguf
+model/
 model/*.gguf
 model/*.bin
 model/*.safetensors
@@ -14,3 +16,7 @@ __pycache__/
 # Local profiler output
 submission.json
 audit.json
+
+# Local verification and recovery artifacts
+.review-artifacts/
+*.invalid

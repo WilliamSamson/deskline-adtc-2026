@@ -1,49 +1,59 @@
-# Technical Report — [Your Submission Title]
+# Technical Report — Deskline
 
-**Team ID:** your-team-id  
-**Domain:** coding_assistants  
-**Model:** YourModel-Q4_K_M
+## Submission profile
 
----
+- **Domain:** `corporate_enterprise`
+- **Devpost project:** Deskline (`1075908-deskline`)
+- **Load-bearing discipline:** education
+- **Model:** Qwen2.5-1.5B-Instruct, GGUF Q4_K_M
+- **Runtime:** CPU-only `llama.cpp`; the ADTC profiler and audit environment provide the evaluation runtime through their documented system prerequisites
 
-## Problem
+## Problem and users
 
-<!-- What problem are you solving? Who is the target user? Why does this matter in an African context? -->
+Teachers, school administrators, and education officers routinely convert curriculum documents, circulars, attendance summaries, and policy notes into operational documents. In low-connectivity settings, a cloud-only assistant can be unavailable, costly to access, or unsuitable for records that should remain on the institution's laptop.
 
-Describe the problem your model addresses, the target user group, and why running this model locally (offline, on consumer hardware) is important for this use case.
+This project performs three bounded document operations locally:
 
----
+1. convert supplied curriculum excerpts into structured lesson plans;
+2. extract roles, obligations, dates, and reporting frequencies from school policies;
+3. draft administrative summaries grounded in text supplied by the user.
 
-## Design Decisions
+The education pairing is load-bearing because both evaluation prompts require education-specific source material and outputs used in school operations. The model runner explicitly instructs the model not to invent missing curriculum or policy facts.
 
-<!-- What model did you start from? Why that base model and quantization? What alternatives did you consider and reject? -->
+## Architecture
 
-- **Base model:** e.g. Llama 3.2 1B, Mistral 7B, Phi-3 mini, etc.
-- **Quantization:** e.g. Q4_K_M chosen for balance of quality and memory footprint
-- **Alternatives considered:** e.g. Q8_0 exceeded 8 GB limit; Q2_K degraded output quality too aggressively
+Qwen2.5-1.5B-Instruct was selected because its 1.78 billion parameters provide more capacity than sub-billion models while remaining practical for CPU inference. Q4_K_M reduces the public model file to 1,117,320,736 bytes. The measured process peak is below 1.9 GB on the development profile, leaving substantial headroom below the 7,000 MB limit.
 
----
+The local entry point fixes GPU layers to zero, uses four CPU threads, and limits the context to 4,096 tokens. The model and prompts remain on disk and in local process memory during inference. Network access occurs only when the operator explicitly runs `download_model.sh` before inference.
 
-## Constraints
+Sub-billion models offer lower latency but less capacity for long structured documents. Models at 3B and above require more memory bandwidth on the target CPU class. Higher-precision quantization increases model size, while lower-bit quantization can reduce output quality.
 
-<!-- What hardware, connectivity, power, or data constraints shaped your choices? -->
+## Reproducibility
 
-- Target: 8 GB RAM, integrated GPU, Ubuntu 22.04
-- No GPU acceleration — pure CPU inference via llama.cpp
-- Any specific connectivity or data availability constraints relevant to your domain
+The downloader uses the public Qwen Hugging Face repository and verifies:
 
----
+- expected size: `1,117,320,736` bytes;
+- SHA-256: `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e`;
+- file signature: `GGUF`.
 
-## Benchmarks
+`verify_submission.sh` checks metadata structure, prompt count, shell syntax, Git exclusions, and model integrity without making a network request when the verified model is already present.
 
-<!-- What inference speed and memory numbers did you observe on your development machine? -->
+## Measurements
 
-| Metric | Value |
-|---|---|
-| Machine | e.g. MacBook Air M2 / ThinkPad X1 i5 |
-| RAM at peak | e.g. 3.8 GB |
-| Time to first token | e.g. 420 ms |
-| Generation speed | e.g. 18.4 t/s |
-| Thermal throttling | e.g. None observed |
+Measurements were produced by `adtc-profiler 0.1.0` on an Intel i7-7600U CPU using CPU inference. The host had 15 GB of installed RAM; eligibility is supported by measured process RSS rather than installed capacity.
 
-These are self-reported development benchmarks. Official scores are measured by the ADTC profiler on the standard evaluation machine.
+| Metric | Observed result |
+|---|---:|
+| Peak RSS | 1,826.75–1,827.42 MB |
+| Steady-state RSS | 1,714.68–1,768.71 MB |
+| Generation throughput | 10.36–16.01 tokens/s |
+| First-token latency, 512-token prompt | 14,398.27–23,025.50 ms |
+| ARC-Easy, 50 samples, `acc_norm` | 0.74 |
+| Parameter count | 1,777,088,000 |
+| Parameter-claim validation | passed |
+
+Throughput varied with machine temperature; thermal throttling was detected during profiling. The memory result remained below 27% of the 7,000 MB ceiling. The final participant report should be regenerated from the exact committed revision after the machine has cooled so the report and Git commit identifier describe the same submission state.
+
+## Limitations
+
+The declared language scope is English. Generated lesson plans and policy summaries require human review, especially where the source text is incomplete or an institutional decision depends on local rules not included in the prompt. The 4,096-token operational context favors bounded document sections rather than entire curriculum volumes in one pass.
